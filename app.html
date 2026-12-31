@@ -31,7 +31,8 @@
     .btn{display:block;width:100%;border:0;border-radius:15px;padding:15px;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
     .pri{background:var(--grad);color:#fff} .ghost{background:var(--soft);color:var(--primary);margin-top:10px}
     ol{margin:14px 0 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:16px;line-height:1.9;font-size:15px}
-    input{width:100%;font-family:inherit;font-size:16px;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--text);margin:0 0 10px}
+    .pick{display:flex;gap:8px;margin:0 0 10px} .pick button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:13px;padding:13px;font-family:inherit;font-size:16px;font-weight:700} .pick button.on{background:var(--soft);color:var(--primary);border-color:var(--primary)}
+    textarea{display:block;resize:none;word-break:break-all;line-height:1.5;width:100%;font-family:inherit;font-size:16px;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--text);margin:0 0 10px}
     .tip{font-size:13px;color:var(--muted);margin:12px 0 0;line-height:1.6} .err{color:#D9415E;font-size:13px;margin:0 0 10px}
     .os{display:block;margin-top:14px;font-size:15px} ol+.tip{margin-top:8px}
     .warn{background:#FFF1F4;color:#A32A47;border-radius:16px;padding:14px;font-size:14px;line-height:1.6;text-align:center} .warn .btn{margin-top:10px}
@@ -46,10 +47,11 @@
   <div id="setup" class="hide">
     <h1>쌤톡 아이콘 만들기</h1>
     <p class="sub">쌤톡 주소를 붙여 넣으면 휴대폰 홈 화면에<br>쌤톡 아이콘으로 추가할 수 있어요.</p>
-    <input id="u" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <div class="pick"><button id="ps" type="button" class="on">학생용</button><button id="pa" type="button">관리자용</button></div>
+    <textarea id="u" rows="4" inputmode="url" placeholder="여기를 길게 눌러 쌤톡 주소 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <p id="e" class="err hide">script.google.com 또는 sites.google.com 으로 시작하는 쌤톡 주소를 넣어 주세요.</p>
     <button id="mk" class="btn pri" type="button">바로가기 만들기</button>
-    <p class="tip">관리자 화면이면 주소 끝의 <b>?page=admin</b> 까지 그대로 붙여 넣으세요.</p>
+    <p class="tip"><b>관리자용</b>을 고르면 주소 끝의 ?page=admin 은 <b>자동으로 붙어요.</b> 직접 적지 않아도 돼요.</p>
   </div>
 
   <!-- ② 홈 화면에 추가 안내 -->
@@ -87,9 +89,19 @@
   try { target = decodeURIComponent(location.hash.slice(1)); } catch (e) { target = ''; }
   if (!OK.test(target)) {
     show('setup');
+    var adm = false;
+    var pick = function (a) { adm = a; $('pa').classList.toggle('on', a); $('ps').classList.toggle('on', !a); $('e').classList.add('hide'); };
+    var fail = function (m) { $('e').textContent = m; $('e').classList.remove('hide'); };
+    $('ps').onclick = function () { pick(false); };
+    $('pa').onclick = function () { pick(true); };
+    $('u').oninput = function () { if (/[?&]page=admin\b/.test($('u').value)) pick(true); };
     $('mk').onclick = function () {
-      var v = ($('u').value || '').trim();
-      if (!OK.test(v)) { $('e').classList.remove('hide'); return; }
+      var v = ($('u').value || '').replace(/\s+/g, '');
+      if (!OK.test(v)) { fail('script.google.com 또는 sites.google.com 으로 시작하는 쌤톡 주소를 넣어 주세요.'); return; }
+      if (adm) {
+        if (!/^https:\/\/script\.google\.com\//.test(v)) { fail('관리자용은 script.google.com 으로 시작하는 주소를 넣어 주세요.'); return; }
+        v = v.split('?')[0] + '?page=admin';
+      } else v = v.replace(/\?page=admin$/, '');
       location.hash = encodeURIComponent(v);
       location.reload();
     };
